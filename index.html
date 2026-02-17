@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Ojol Rush 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { margin:0; overflow:hidden; background:black; }
+    #score {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: white;
+      font-size: 20px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+
+<script>
+let scene, camera, renderer;
+let player, obstacles = [];
+let lane = 1;
+let lanes = [-2, 0, 2];
+let speed = 0.25;
+let score = 0;
+
+init();
+animate();
+
+function init() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 5, 10);
+
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const light = new THREE.DirectionalLight(0xffffff, 1);
+  light.position.set(0,10,10);
+  scene.add(light);
+
+  const road = new THREE.Mesh(
+    new THREE.BoxGeometry(6, 0.1, 200),
+    new THREE.MeshStandardMaterial({ color:0x333333 })
+  );
+  road.position.z = -100;
+  scene.add(road);
+
+  player = new THREE.Mesh(
+    new THREE.BoxGeometry(1,1,2),
+    new THREE.MeshStandardMaterial({ color:0x00ff00 })
+  );
+  player.position.y = 0.5;
+  scene.add(player);
+
+  spawnObstacle();
+
+  window.addEventListener("touchstart", handleTouch);
+}
+
+function handleTouch(e){
+  let x = e.touches[0].clientX;
+  if(x < window.innerWidth/2 && lane > 0) lane--;
+  else if(x > window.innerWidth/2 && lane < 2) lane++;
+}
+
+function spawnObstacle(){
+  const obstacle = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5,1.5,2),
+    new THREE.MeshStandardMaterial({ color:0xff0000 })
+  );
+
+  let randomLane = Math.floor(Math.random()*3);
+  obstacle.position.x = lanes[randomLane];
+  obstacle.position.z = -100;
+
+  scene.add(obstacle);
+  obstacles.push(obstacle);
+
+  setTimeout(spawnObstacle, 1500);
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  player.position.x = lanes[lane];
+
+  obstacles.forEach((obs,index)=>{
+    obs.position.z += speed;
+
+    if(obs.position.z > 5){
+      scene.remove(obs);
+      obstacles.splice(index,1);
+      score += 10;
+      document.getElementById("score").innerText = "Score: " + score;
+    }
+
+    if(Math.abs(obs.position.z - player.position.z) < 1 &&
+       Math.abs(obs.position.x - player.position.x) < 1){
+        alert("Game Over! Score: "+score);
+        location.reload();
+    }
+  });
+
+  renderer.render(scene,camera);
+}
+</script>
+
+</body>
+</html>
